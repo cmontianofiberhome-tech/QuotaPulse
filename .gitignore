@@ -1,0 +1,17 @@
+# Start closed. No user state, profiles, backups, logs, screenshots or binaries.
+*
+!/.gitignore
+!/.gitattributes
+!/LICENSE
+!/README.md
+!/CONTRIBUTING.md
+!/SECURITY.md
+!/build.ps1
+!/src/
+!/src/*.cs
+!/tests/
+!/tests/*.cs
+!/tests/run.ps1
+!/.github/
+!/.github/workflows/
+!/.github/workflows/windows.yml
