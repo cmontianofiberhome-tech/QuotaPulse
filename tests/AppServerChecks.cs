@@ -70,7 +70,9 @@ namespace QuotaPulse
                     bar.SetReading(dual);
                     bar.ApplySettings(QuotaAppearanceSettings.CreateDefault().WithWidgetStyle(style));
                     bar.SetScale(scale);
-                    bar.ClientSize = new Size((int)(bar.GetPreferredLogicalWidth()*scale), (int)(32*scale));
+                    var location = TaskbarHost.CalculatePosition(new Rectangle(0,0,1920,(int)(48*scale)), null, bar.GetPreferredLogicalWidth(), scale);
+                    bar.ClientSize = location.Size;
+                    Check(bar.Height == (int)Math.Round(38 * scale), "Stacked indicator uses the 38-DIP panel height");
                     using (var image = new Bitmap(bar.Width,bar.Height))
                     {
                         bar.DrawToBitmap(image,bar.ClientRectangle);

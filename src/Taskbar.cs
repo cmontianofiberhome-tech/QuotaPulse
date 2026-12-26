@@ -161,8 +161,10 @@ namespace QuotaPulse
             if (taskbar.Width <= 0 || taskbar.Height <= 0) return Rectangle.Empty;
             if (float.IsNaN(scale) || float.IsInfinity(scale) || scale <= 0) scale = 1f;
             int width = Math.Min(taskbar.Width, Math.Max(1, (int)Math.Round(logicalWidth * scale)));
-            int height = Math.Min(taskbar.Height, Math.Max(1,
-                Math.Max((int)Math.Round(24 * scale), Math.Min(taskbar.Height - (int)Math.Round(8 * scale), (int)Math.Round(32 * scale)))));
+            int height = logicalWidth == 112
+                ? Math.Max(1, Math.Min(taskbar.Height - 2, (int)Math.Round(38 * scale)))
+                : Math.Min(taskbar.Height, Math.Max(1, Math.Max((int)Math.Round(24 * scale),
+                    Math.Min(taskbar.Height - (int)Math.Round(8 * scale), (int)Math.Round(32 * scale)))));
             int inset = Math.Min((int)Math.Round(8 * scale), Math.Max(0, taskbar.Width - width));
             bool usableTray = tray.HasValue && taskbar.IntersectsWith(tray.Value);
             int desiredX = usableTray ? tray.Value.Left - taskbar.Left - width - inset : taskbar.Width - width - (int)Math.Round(220 * scale);
@@ -367,6 +369,17 @@ namespace QuotaPulse
             return theme.Dark ? Color.FromArgb(67, 73, 78) : Color.FromArgb(215, 220, 225);
         }
 
+        private static bool LightTaskbar(QuotaTheme theme)
+        {
+            try
+            {
+                return Convert.ToInt32(Registry.GetValue(
+                    @"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize",
+                    "SystemUsesLightTheme", 0)) != 0;
+            }
+            catch (Exception) { return !theme.Dark; }
+        }
+
         private void PaintDual(Graphics g, QuotaTheme theme, QuotaAppearanceSettings style, Color weeklyColor)
         {
             if (ClientSize.Width < 8 || ClientSize.Height < 6) return;
@@ -375,30 +388,63 @@ namespace QuotaPulse
             if (!reading.IsStale && !theme.HighContrast && style.ColorMode == QuotaColorMode.Automatic)
                 shortColor = shortValue < 20 ? Color.FromArgb(239,68,68) :
                     shortValue <= 50 ? Color.FromArgb(245,158,11) : Color.FromArgb(34,197,94);
-            var flags = TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPadding;
+            // Draw the text against the opaque taskbar surface,
+            // not against the color key (which leaves dark antialiasing fringes).
+            bool light = LightTaskbar(theme);
+            Color surface = theme.HighContrast ? SystemColors.Window :
+                light ? Color.FromArgb(232,240,247) : Color.FromArgb(27,35,44);
+            g.Clear(surface);
+            if (theme.HighContrast) shortColor = weeklyColor = SystemColors.WindowText;
+            else if (reading.IsStale)
+                shortColor = weeklyColor = light ? Color.FromArgb(70,92,109) : Color.FromArgb(173,191,206);
+            else if (style.ColorMode == QuotaColorMode.Automatic)
+            {
+                if (shortValue > 50) shortColor = light ? Color.FromArgb(0,106,82) : Color.FromArgb(106,233,190);
+                if (reading.RemainingPercent > 50) weeklyColor = light ? Color.FromArgb(23,83,162) : Color.FromArgb(134,190,255);
+            }
             int extra = style.WidgetStyle == QuotaWidgetStyle.Minimal ? 0 : (int)Math.Round((style.WidgetStyle == QuotaWidgetStyle.Bar ? 39 : 19) * scale);
             int textWidth = Math.Max(1, ClientSize.Width - extra);
-            using (var font = new Font("Segoe UI", Math.Max(6f, Math.Min(10.67f * scale, ClientSize.Height * 0.36f)), FontStyle.Bold, GraphicsUnit.Pixel))
+            // Use consistent stacked text boxes and pixel rounding at each DPI.
+            float pitch = Math.Min(16f * scale, ClientSize.Height / 2f);
+            float rowBox = Math.Min(19f * scale, ClientSize.Height / 2f);
+            float pixels = Math.Max(5f, Math.Min(11f * scale, rowBox * .77f));
+            float labelWidth = extra == 0 ? textWidth : Math.Max(1f, textWidth - 8f * scale);
+            g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
+            using (var font = new Font("Segoe UI", pixels, FontStyle.Bold, GraphicsUnit.Pixel))
+            using (var format = new StringFormat(StringFormat.GenericTypographic))
             using (var track = style.WidgetStyle == QuotaWidgetStyle.Bar
                 ? new Pen(BarTrack(theme), Math.Max(3f, (float)Math.Round(scale * 4)))
                 : new Pen(theme.SecondaryText, Math.Max(1f, scale * 1.6f)))
             {
+                format.FormatFlags |= StringFormatFlags.NoWrap;
+                format.LineAlignment = StringAlignment.Center;
+                format.Alignment = extra == 0 ? StringAlignment.Center : StringAlignment.Far;
                 for (int i = 0; i < 2; i++)
                 {
                     int amount = i == 0 ? shortValue : reading.RemainingPercent;
                     Color color = i == 0 ? shortColor : weeklyColor;
                     int y = i * ClientSize.Height / 2;
                     int h = (i + 1) * ClientSize.Height / 2 - y;
-                    TextRenderer.DrawText(g, (i == 0 ? "5h " : "Week ") + amount + "%", font,
-                        new Rectangle(0, y, textWidth, h), color, flags);
+                    float top = (float)Math.Floor((ClientSize.Height - rowBox + (i == 0 ? -pitch : pitch)) / 2f);
+                    string label = (i == 0 ? "5h " : "Week ") + amount + "%";
+                    var rect = new RectangleF(0, top, labelWidth, rowBox);
+                    using (var ink = new SolidBrush(color))
+                    {
+                        float needed = g.MeasureString(label, font, 1000, format).Width;
+                        if (needed > labelWidth)
+                        {
+                            using (var fit = new Font(font.FontFamily, Math.Max(5f, pixels * labelWidth / needed), font.Style, GraphicsUnit.Pixel))
+                                g.DrawString(label, fit, ink, rect, format);
+                        }
+                        else g.DrawString(label, font, ink, rect, format);
+                    }
                     if (extra <= 0 || ClientSize.Width <= extra || h < 5) continue;
                     using (var value = new Pen(color, track.Width))
                     {
                         if (style.WidgetStyle == QuotaWidgetStyle.Bar)
                         {
-                            float w = extra * .86f, cy = y + h / 2f;
-                            if (!theme.HighContrast && !reading.IsStale && style.ColorMode == QuotaColorMode.Automatic && amount > 50)
-                                value.Color = theme.Dark ? Color.FromArgb(50, 223, 116) : Color.FromArgb(0, 138, 66);
+                            float w = extra * .86f, cy = top + rowBox / 2f;
+                            if (!theme.HighContrast) track.Color = Color.FromArgb(75, color);
                             g.DrawLine(track, textWidth, cy, textWidth + w, cy);
                             if (amount > 0) g.DrawLine(value, textWidth, cy, textWidth + w * amount / 100f, cy);
                         }
@@ -406,7 +452,7 @@ namespace QuotaPulse
                         {
                             float d = Math.Min(h - 3 * scale, 11 * scale);
                             if (d < 2) continue;
-                            var bounds = new RectangleF(textWidth, y + (h - d) / 2f, d, d);
+                            var bounds = new RectangleF(textWidth, top + (rowBox - d) / 2f, d, d);
                             g.DrawArc(track, bounds, -90, 360);
                             if (amount > 0) g.DrawArc(value, bounds, -90, amount * 3.6f);
                         }
@@ -692,4 +738,3 @@ namespace QuotaPulse
         }
     }
 }
-

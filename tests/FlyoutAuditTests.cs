@@ -41,7 +41,7 @@ namespace QuotaPulse
                 flyout.ClientSize = new Size(400, 630);
                 var mouseUp = typeof(QuotaFlyout).GetMethod("OnFlyoutMouseUp", flags);
                 typeof(QuotaFlyout).GetField("hotAction", flags).SetValue(flyout, 2);
-                mouseUp.Invoke(flyout, new object[] { flyout, new MouseEventArgs(MouseButtons.Left, 1, 30, 540, 0) });
+                mouseUp.Invoke(flyout, new object[] { flyout, new MouseEventArgs(MouseButtons.Left, 1, 30, 605, 0) });
                 Check(refreshes == 1 && quits == 0, "Click uses actual pointer instead of stale Quit hover");
                 mouseUp.Invoke(flyout, new object[] { flyout, new MouseEventArgs(MouseButtons.Left, 1, 10, 80, 0) });
                 Check(refreshes == 1 && quits == 0, "Outside button click is ignored");
@@ -75,12 +75,12 @@ namespace QuotaPulse
                         var theme = new QuotaTheme(); bool dark = themeName != "light", high = themeName == "high-contrast";
                         Action<string, object> set = delegate(string key, object propertyValue) { typeof(QuotaTheme).GetProperty(key).SetValue(theme, propertyValue, null); };
                         set("Dark", dark); set("HighContrast", high);
-                        set("Background", dark ? Color.FromArgb(32, 32, 32) : Color.FromArgb(248, 248, 248));
-                        set("Surface", dark ? Color.FromArgb(45, 45, 45) : Color.White);
-                        set("Border", high ? Color.White : dark ? Color.FromArgb(72, 72, 72) : Color.LightGray);
+                        set("Background", dark ? Color.FromArgb(19, 26, 34) : Color.FromArgb(244, 248, 251));
+                        set("Surface", dark ? Color.FromArgb(30, 40, 51) : Color.White);
+                        set("Border", high ? Color.White : dark ? Color.FromArgb(53, 69, 85) : Color.LightGray);
                         set("Text", dark ? Color.White : Color.FromArgb(28, 28, 28));
                         set("SecondaryText", high ? Color.Yellow : dark ? Color.Silver : Color.FromArgb(94, 94, 94));
-                        set("Track", dark ? Color.FromArgb(70, 70, 70) : Color.FromArgb(225, 225, 225));
+                        set("Track", dark ? Color.FromArgb(53, 69, 85) : Color.FromArgb(225, 225, 225));
                         set("Accent", high ? Color.Yellow : Color.DodgerBlue);
                         themeCache.SetValue(null, theme); themeTime.SetValue(null, DateTime.UtcNow);
                         var value = state == "waiting" ? QuotaReading.CreateWaiting() : Reading(state == "full" ? 100 : state == "low" ? 5 : state == "zero" ? 0 : 65, "in 3d 1h", now);

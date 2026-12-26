@@ -197,12 +197,12 @@ namespace QuotaPulse
             {
                 Dark = dark,
                 HighContrast = false,
-                Background = dark ? Color.FromArgb(32, 32, 32) : Color.FromArgb(248, 248, 248),
-                Surface = dark ? Color.FromArgb(45, 45, 45) : Color.White,
-                Border = dark ? Color.FromArgb(72, 72, 72) : Color.FromArgb(218, 218, 218),
-                Text = dark ? Color.FromArgb(245, 245, 245) : Color.FromArgb(28, 28, 28),
-                SecondaryText = dark ? Color.FromArgb(174, 174, 174) : Color.FromArgb(94, 94, 94),
-                Track = dark ? Color.FromArgb(70, 70, 70) : Color.FromArgb(225, 225, 225),
+                Background = dark ? Color.FromArgb(19, 26, 34) : Color.FromArgb(244, 248, 251),
+                Surface = dark ? Color.FromArgb(30, 40, 51) : Color.White,
+                Border = dark ? Color.FromArgb(53, 69, 85) : Color.FromArgb(210, 221, 229),
+                Text = dark ? Color.FromArgb(241, 247, 250) : Color.FromArgb(19, 37, 52),
+                SecondaryText = dark ? Color.FromArgb(173, 191, 206) : Color.FromArgb(70, 92, 109),
+                Track = dark ? Color.FromArgb(53, 69, 85) : Color.FromArgb(210, 221, 229),
                 Accent = accent
             };
             cachedAtUtc = DateTime.UtcNow;
@@ -457,6 +457,7 @@ namespace QuotaPulse
             Screen screen = Screen.FromRectangle(widgetBounds);
             Rectangle work = screen.WorkingArea;
             ApplyFlyoutLayout(widgetBounds, work, NativeMethods.TryGetDpiForWindow(Handle) / 96f);
+            Cursor = Cursors.Default;
             focusedAction = 0;
             hotAction = -1;
 
@@ -564,17 +565,15 @@ namespace QuotaPulse
         {
             if (!appearanceView)
             {
-                if (action == 9) return new Rectangle(Scale(92), Scale(298), Scale(80), Scale(28));
-                if (action == 10) return new Rectangle(Scale(176), Scale(298), Scale(54), Scale(28));
-                if (action >= 6 && action <= 8)
-                    return new Rectangle(Scale(250 + (action - 6) * 44), Scale(298), Scale(42), Scale(28));
-                if (action == 4) return new Rectangle(Scale(20), Scale(582), Scale(174), Scale(30));
-                if (action == 5) return new Rectangle(Scale(206), Scale(582), Scale(174), Scale(30));
-                int y = Scale(530);
-                if (action == 0) return new Rectangle(Scale(20), y, Scale(102), Scale(40));
-                if (action == 1) return new Rectangle(Scale(132), y, Scale(154), Scale(40));
-                if (action == 2) return new Rectangle(Scale(296), y, Scale(84), Scale(40));
-                return new Rectangle(Scale(282), Scale(18), Scale(98), Scale(32));
+                if (action == 9) return Box(294, 60, 88, 28);
+                if (action == 10) return Box(17, 60, 104, 28);
+                if (action >= 6 && action <= 8) return Box(13 + (action - 6) * 125, 251, 124, 29);
+                if (action == 4) return Box(284, 466, 100, 28);
+                if (action == 5) return Box(276, 302, 108, 29);
+                if (action == 0) return Box(10, 590, 135, 30);
+                if (action == 1) return Box(153, 590, 135, 30);
+                if (action == 2) return Box(296, 590, 94, 30);
+                return Box(298, 11, 92, 30);
             }
 
             if (action == 0) return new Rectangle(Scale(18), Scale(16), Scale(58), Scale(32));

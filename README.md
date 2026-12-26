@@ -4,6 +4,12 @@ A Windows taskbar widget for monitoring the **remaining** 5-hour and weekly Code
 
 **Independent community project.** Not affiliated with, sponsored by, or endorsed by OpenAI. QuotaPulse uses the [documented Codex App Server](https://learn.chatgpt.com/docs/app-server#6-rate-limits-chatgpt). It does not scrape a webpage or bundle the CLI.
 
+## New in v1.1.0
+
+The dashboard puts the remaining percentages and history chart together. Mint tracks the **5-hour** window and blue tracks **weekly**. The bars under **Usage limits** show the percentage **used**, with each reset time alongside. The taskbar still shows **remaining** quota, with amber and red warnings in automatic color mode.
+
+The taller stacked widget has right-aligned percentages and clearer progress bars. The dashboard includes a full-width range selector, direct links to reset history and preferences, and a prominent Refresh button.
+
 ## What it does
 
 - Displays both windows when available, or the weekly window on its own.
@@ -19,6 +25,8 @@ A Windows taskbar widget for monitoring the **remaining** 5-hour and weekly Code
 3. Open the EXE and right-click its notification-area icon to **Sign in with ChatGPT**. Complete sign-in in your browser.
 
 The portable EXE is unsigned. Windows may display a warning. To verify the download, run `Get-FileHash .\QuotaPulse.exe -Algorithm SHA256` in the download folder and compare it with the checksum on the [release page](https://github.com/cmontianofiberhome-tech/QuotaPulse/releases/latest). If in doubt, build from source instead.
+
+**Updating from v1.0.0?** Quit QuotaPulse from the notification area, replace the old EXE in the same folder and open it again. The data folder is unchanged. You do not need to copy, delete or share your sign-in profile.
 
 ## Build and run
 
@@ -40,7 +48,7 @@ If automatic CLI discovery fails, supply the absolute path of a trusted local in
 1. Click the taskbar indicator or notification-area icon. If needed, open the overflow menu.
 2. Choose **Sign in with ChatGPT** from the right-click menu and complete sign-in in your browser. The app uses a separate local CLI profile.
 3. Use **Refresh** for an immediate reading. **Preferences** changes the polling interval (1-1440 minutes, default 30) and notification settings.
-4. Click the checked **Weekly** or **5h** label to hide that line. The last selected line stays visible unless you switch to the other one. The time range and line selection are saved independently.
+4. Click the checked **Weekly** or **5-hour** label to hide that line. The last selected line stays visible unless you switch to the other one. The time range and line selection are saved independently.
 
 Closing the dashboard leaves the widget running. Choose **Quit** to stop it. No installer or automatic startup task is created. To start at sign-in, optionally add a shortcut to the built executable in your own Windows Startup folder.
 

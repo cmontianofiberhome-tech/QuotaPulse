@@ -9,7 +9,7 @@ namespace QuotaPulse
     {
         private Point historyPointer = new Point(-1, -1);
         private static readonly int[] ChartRanges = { 5, 24, 168 };
-        private static readonly string[] ChartLabels = { "5h", "24h", "7d" };
+        private static readonly string[] ChartLabels = { "5 hours", "24 hours", "7 days" };
         private bool chartSaveFailed;
 
         private void ChangeChart(int action)
@@ -51,134 +51,198 @@ namespace QuotaPulse
             return usageHistory.Points.FindAll(p => !p.ClockQuarantined && p.At >= start && p.At <= end);
         }
 
+        private static Color Mint(QuotaTheme theme)
+        {
+            return theme.HighContrast ? theme.Text : theme.Dark ? Color.FromArgb(106,233,190) : Color.FromArgb(0,106,82);
+        }
+
+        private static Color Blue(QuotaTheme theme)
+        {
+            return theme.HighContrast ? theme.Text : theme.Dark ? Color.FromArgb(134,190,255) : Color.FromArgb(23,83,162);
+        }
+
+        private Rectangle Box(int x, int y, int width, int height)
+        {
+            return new Rectangle(Scale(x), Scale(y), Scale(width), Scale(height));
+        }
+
+        private void Ink(Graphics g, string text, Rectangle bounds, float size, Color color, bool bold = false,
+            TextFormatFlags alignment = TextFormatFlags.Left)
+        {
+            using (var font = new Font("Segoe UI", Math.Max(6f, size * scale),
+                bold ? FontStyle.Bold : FontStyle.Regular, GraphicsUnit.Pixel))
+                TextRenderer.DrawText(g, text ?? "", font, bounds, color, alignment | TextFormatFlags.VerticalCenter |
+                    TextFormatFlags.NoPadding | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+        }
+
+        private void RoundFill(Graphics g, Rectangle box, int radius, Color color)
+        {
+            if (box.Width < 1 || box.Height < 1) return;
+            using (var brush = new SolidBrush(color))
+                QuotaVisuals.FillRoundedRectangle(g, brush, box, Math.Max(.5f, Math.Min(Scale(radius), Math.Min(box.Width, box.Height) / 2f)));
+        }
+
+        private void ShowFocus(Graphics g, int action, Color text, Color fill)
+        {
+            if (focusedAction == action && ContainsFocus && ShowFocusCues)
+                ControlPaint.DrawFocusRectangle(g, Rectangle.Inflate(ActionRectangle(action), -Scale(3), -Scale(3)), text, fill);
+        }
+
+        private void DashboardLink(Graphics g, QuotaTheme theme, int action, string label, Color ink)
+        {
+            var box = ActionRectangle(action);
+            if (hotAction == action) RoundFill(g, box, 6, theme.Track);
+            Ink(g, label, box, 12, ink, false, TextFormatFlags.HorizontalCenter);
+            ShowFocus(g, action, ink, theme.Background);
+        }
+
+        private void DashboardButton(Graphics g, QuotaTheme theme, int action, string label)
+        {
+            bool primary = action == 0;
+            Color background = theme.HighContrast ? (primary ? SystemColors.Highlight : SystemColors.Control) :
+                primary ? (theme.Dark ? Color.FromArgb(151,232,211) : Color.FromArgb(0,108,89)) :
+                theme.Dark ? Color.FromArgb(49,65,79) : Color.FromArgb(217,229,237);
+            Color foreground = primary ? (theme.HighContrast ? SystemColors.HighlightText :
+                theme.Dark ? Color.FromArgb(16,36,40) : Color.White) : theme.Text;
+            if (hotAction == action && !theme.HighContrast)
+                background = primary && theme.Dark ? Color.FromArgb(182,249,228) :
+                    theme.Dark ? Color.FromArgb(65,86,105) : ControlPaint.Dark(background, .08f);
+            var box = ActionRectangle(action);
+            RoundFill(g, box, 7, background);
+            Ink(g, label, box, 12, foreground, primary, TextFormatFlags.HorizontalCenter);
+            ShowFocus(g, action, foreground, background);
+        }
+
         private void DrawSeriesToggle(Graphics g, QuotaTheme theme, int action, string label, bool enabled, Color color)
         {
-            Rectangle bounds = ActionRectangle(action);
-            Color background = hotAction == action ? theme.Track : theme.Surface;
-            using (var fill = new SolidBrush(background))
-                QuotaVisuals.FillRoundedRectangle(g, fill, bounds, Scale(7));
-            int x = bounds.X + Scale(8), y = bounds.Y + Scale(8);
-            Rectangle box = new Rectangle(x, y, Scale(12), Scale(12));
+            bool right = action == 9;
+            var bounds = ActionRectangle(action);
+            if (hotAction == action) RoundFill(g, bounds, 5, theme.Track);
+            int x = right ? 301 : 23;
+            var mark = Box(x, 68, 12, 12);
             if (enabled)
             {
-                using (var fill = new SolidBrush(color))
-                    QuotaVisuals.FillRoundedRectangle(g, fill, box, Scale(3));
-                using (var tick = new Pen(theme.HighContrast ? theme.Background : theme.Dark ? Color.Black : Color.White, Math.Max(1f, 1.6f * scale)))
-                    g.DrawLines(tick, new[] { new Point(x + Scale(2), y + Scale(6)), new Point(x + Scale(5), y + Scale(9)), new Point(x + Scale(10), y + Scale(3)) });
+                RoundFill(g, mark, 3, color);
+                using (var pen = new Pen(theme.HighContrast ? theme.Background : theme.Dark ? Color.FromArgb(19,26,34) : Color.White, Math.Max(1f, 1.6f * scale)))
+                    g.DrawLines(pen, new[] { new Point(Scale(x+2),Scale(74)), new Point(Scale(x+5),Scale(77)), new Point(Scale(x+10),Scale(71)) });
             }
-            else
-                using (var stroke = new Pen(theme.SecondaryText, Math.Max(1f, scale)))
-                using (var outline = QuotaVisuals.RoundedRectangle(box, Scale(3))) g.DrawPath(stroke, outline);
-            DrawText(g, label, bounds.X + Scale(25), bounds.Y, bounds.Width - Scale(26), bounds.Height,
-                8f, enabled ? FontStyle.Bold : FontStyle.Regular, enabled ? theme.Text : theme.SecondaryText);
-            if (focusedAction == action && ContainsFocus)
-                ControlPaint.DrawFocusRectangle(g, Rectangle.Inflate(bounds, -Scale(3), -Scale(3)), theme.Text, background);
+            else using (var pen = new Pen(theme.SecondaryText)) g.DrawRectangle(pen, mark);
+            Ink(g, label, Box(x+17, 62, right ? 63 : 112, 24), 13, enabled ? color : theme.SecondaryText);
+            ShowFocus(g, action, theme.Text, theme.Surface);
         }
 
         private void DrawChartRanges(Graphics g, QuotaTheme theme)
         {
+            Color strip = theme.HighContrast ? theme.Surface : theme.Dark ? Color.FromArgb(15,22,30) : Color.FromArgb(226,235,241);
+            RoundFill(g, Box(10,248,380,35), 8, strip);
             for (int i = 0; i < ChartRanges.Length; i++)
             {
                 int action = 6 + i;
-                Rectangle r = ActionRectangle(action);
+                var r = ActionRectangle(action);
                 bool selected = preferences.ChartHours == ChartRanges[i];
-                Color background = selected ? theme.HighContrast ? SystemColors.Highlight :
-                    theme.Dark ? Color.FromArgb(52, 79, 101) : Color.FromArgb(209, 233, 255) :
-                    hotAction == action ? theme.Track : theme.Surface;
-                Color foreground = selected && theme.HighContrast ? SystemColors.HighlightText : theme.Text;
-                using (var brush = new SolidBrush(background))
-                    QuotaVisuals.FillRoundedRectangle(g, brush, r, Scale(7));
-                DrawText(g, ChartLabels[i], r.X, r.Y, r.Width, r.Height, 8.5f,
-                    selected ? FontStyle.Bold : FontStyle.Regular, foreground, true);
-                if (focusedAction == action && ContainsFocus)
-                    ControlPaint.DrawFocusRectangle(g, Rectangle.Inflate(r, -Scale(3), -Scale(3)), foreground, background);
+                Color fill = selected ? (theme.HighContrast ? SystemColors.Highlight :
+                    theme.Dark ? Color.FromArgb(53,70,86) : Color.White) : hotAction == action ? theme.Surface : strip;
+                Color ink = selected && theme.HighContrast ? SystemColors.HighlightText : theme.Text;
+                if (selected) RoundFill(g, r, 6, Mint(theme));
+                var face = r;
+                if (selected) face.Height -= Math.Max(1,Scale(2));
+                RoundFill(g, face, 6, fill);
+                Ink(g, ChartLabels[i], r, 12, ink, selected, TextFormatFlags.HorizontalCenter);
+                ShowFocus(g, action, ink, fill);
             }
         }
 
         protected override void OnMouseMove(MouseEventArgs e)
         {
             base.OnMouseMove(e);
-            var plot = new Rectangle(Scale(20), Scale(290), Scale(360), Scale(180));
+            var plot = Box(10,116,380,120);
             bool touchesPlot = plot.Contains(historyPointer) || plot.Contains(e.Location);
             historyPointer = e.Location;
-            if (touchesPlot && !appearanceView && extraView == null) Invalidate(plot);
+            if (appearanceView || extraView != null) return;
+            Cursor = hotAction >= 0 ? Cursors.Hand : Cursors.Default;
+            if (touchesPlot) Invalidate(plot);
         }
 
         protected override void OnMouseLeave(EventArgs e)
         {
             base.OnMouseLeave(e);
             historyPointer = new Point(-1, -1);
+            Cursor = Cursors.Default;
             Invalidate();
         }
 
-        private void DashboardText(Graphics g, string text, int x, int y, int width, int height, float size, bool bold, Color color)
+        private void LimitRow(Graphics g, QuotaTheme theme, int y, string name, int? remaining, string reset, Color color)
         {
-            DrawText(g, text, Scale(x), Scale(y), Scale(width), Scale(height), size, bold ? FontStyle.Bold : FontStyle.Regular, color);
-        }
-
-        private void DashboardCard(Graphics g, QuotaTheme theme, int x, int y, int width, int height)
-        {
-            var rect = new RectangleF(Scale(x), Scale(y), Scale(width), Scale(height));
-            using (var fill = new SolidBrush(theme.Surface)) QuotaVisuals.FillRoundedRectangle(g, fill, rect, Scale(14));
-            using (var border = new Pen(theme.Border))
-            using (var shape = QuotaVisuals.RoundedRectangle(rect, Scale(14))) g.DrawPath(border, shape);
+            Ink(g, name, Box(23,y,85,20), 13, color, true);
+            Ink(g, remaining.HasValue ? (100 - remaining.Value) + "% used" : "Not reported",
+                Box(108,y,99,20), 12, theme.Text, false, TextFormatFlags.Right);
+            Ink(g, remaining.HasValue ? reset : "--", Box(213,y,163,20), 12, theme.Text, false, TextFormatFlags.Right);
+            var track = Box(23,y+27,353,6);
+            RoundFill(g, track, 3, theme.Track);
+            if (remaining.HasValue && remaining.Value < 100)
+            {
+                track.Width = Math.Max(1,(int)Math.Round(track.Width * (100 - remaining.Value) / 100.0));
+                RoundFill(g, track, 3, color);
+            }
         }
 
         private void PaintUsage(Graphics g, QuotaTheme theme)
         {
             bool ready = reading != null && !reading.IsWaiting;
             bool stale = ready && reading.IsStale;
-            Color color = QuotaVisuals.GetQuotaColor(reading, settings ?? QuotaAppearanceSettings.CreateDefault(), theme);
-            DashboardText(g, "QuotaPulse", 22, 18, 210, 27, 16, true, theme.Text);
-            DrawButton(g, 3, "Appearance", theme);
-            DashboardText(g, ready && !string.IsNullOrEmpty(reading.Plan) ? "ChatGPT " + reading.Plan + "  |  Codex App Server" : "Codex App Server", 23, 46, 330, 20, 9, false, theme.SecondaryText);
+            bool hasShort = ready && reading.FiveHourPercent.HasValue;
+            Color mint = Mint(theme), blue = Blue(theme);
+            Color subtle = theme.HighContrast ? theme.Text : theme.SecondaryText;
+            Ink(g, "QuotaPulse", Box(11,8,177,35), 20, theme.Text, true);
+            if (ready && !string.IsNullOrEmpty(reading.Plan))
+                Ink(g, reading.Plan + "  \u00b7", Box(182,12,115,27), 12, subtle, false, TextFormatFlags.Right);
+            DashboardLink(g, theme, 3, "Appearance", subtle);
 
-            DashboardCard(g, theme, 20, 78, 360, 116);
-            DashboardText(g, "WEEKLY REMAINING", 38, 91, 210, 20, 8, true, theme.SecondaryText);
-            DashboardText(g, ready ? reading.DisplayText : "--%", 33, 110, 222, 57, 36, true, theme.Text);
-            DashboardText(g, !ready ? "Waiting for your account" : (stale ? "Last known value" : "Updated " + reading.UpdatedLabel), 38, 165, 235, 18, 8, false, theme.SecondaryText);
-            if (ready && reading.FiveHourPercent.HasValue)
-            {
-                DashboardText(g, "5-HOUR REMAINING", 238, 96, 130, 18, 8, true, theme.SecondaryText);
-                DashboardText(g, reading.FiveHourPercent.Value + "%", 238, 118, 130, 34, 22, true, theme.Text);
-                DashboardText(g, reading.FiveHourReset == "Not reported" ? "Reset not reported" : "Resets " + reading.FiveHourReset, 238, 157, 130, 28, 7, false, theme.SecondaryText);
-            }
-            else
-            {
-            var ring = new Rectangle(Scale(283), Scale(101), Scale(70), Scale(70));
-            using (var track = new Pen(theme.Track, Scale(7))) g.DrawArc(track, ring, -90, 360);
-            if (ready && reading.RemainingPercent > 0)
-                using (var fill = new Pen(color, Scale(7))) { fill.StartCap = LineCap.Round; fill.EndCap = LineCap.Round; g.DrawArc(fill, ring, -90, 3.6f * reading.RemainingPercent); }
-            DrawText(g, !ready ? "WAIT" : stale ? "STALE" : "LIVE", ring.X, ring.Y, ring.Width, ring.Height, 8, FontStyle.Bold, color, true);
-            }
+            RoundFill(g, Box(10,52,380,185), 11, theme.Surface);
+            DrawSeriesToggle(g, theme, 10, "5-hour", preferences.ShowFiveHour, mint);
+            DrawSeriesToggle(g, theme, 9, "Weekly", preferences.ShowWeekly, blue);
+            Ink(g, hasShort ? reading.FiveHourPercent.Value + "%" : "--", Box(22,81,93,35), 26, stale || !hasShort ? subtle : mint, true);
+            Ink(g, ready ? reading.DisplayText : "--", Box(281,81,96,35), 26, stale || !ready ? subtle : blue, true, TextFormatFlags.Right);
+            Ink(g, stale ? "Last known" : ready ? "Remaining" : "Waiting", Box(119,85,162,27), 12, subtle, false, TextFormatFlags.HorizontalCenter);
+            PaintDashboardChart(g, theme, blue, mint);
+            DrawChartRanges(g, theme);
 
-            DashboardCard(g, theme, 20, 208, 174, 78);
-            DashboardCard(g, theme, 206, 208, 174, 78);
-            DashboardText(g, "Banked resets", 34, 216, 144, 20, 9, false, theme.SecondaryText);
-            string banked = ready ? reading.AvailableResets : null;
-            bool hasBanked = !string.IsNullOrEmpty(banked) && banked != "Not reported";
-            DashboardText(g, hasBanked ? banked : "Not reported", 32, 240, 146, 33, hasBanked ? 23 : 11, true, theme.Text);
-            DashboardText(g, "Credits remaining", 220, 216, 144, 20, 9, false, theme.SecondaryText);
+            RoundFill(g, Box(10,295,380,152), 11, theme.Surface);
+            Ink(g, "Usage limits", Box(23,304,195,25), 15, theme.Text, true);
+            DashboardLink(g, theme, 5, "Reset history", subtle);
+            Ink(g, "Window", Box(23,331,83,17), 11, subtle);
+            Ink(g, "Usage", Box(108,331,99,17), 11, subtle, false, TextFormatFlags.Right);
+            Ink(g, "Resets", Box(213,331,163,17), 11, subtle, false, TextFormatFlags.Right);
+            LimitRow(g, theme, 350, "5-hour", hasShort ? reading.FiveHourPercent : null,
+                hasShort ? reading.FiveHourReset ?? "Not reported" : "--", mint);
+            LimitRow(g, theme, 396, "Weekly", ready ? (int?)reading.RemainingPercent : null,
+                ready && reading.ResetAt.HasValue ? reading.ResetAt.Value.LocalDateTime.ToString("MMM d, h:mm tt") : "Not reported", blue);
+
+            RoundFill(g, Box(10,459,380,119), 11, theme.Surface);
+            Ink(g, "Account", Box(23,468,134,24), 15, theme.Text, true);
+            DashboardLink(g, theme, 4, "Preferences", subtle);
+            Ink(g, "Credits remaining", Box(23,496,170,19), 12, subtle);
+            Ink(g, "Banked resets", Box(202,496,174,19), 12, subtle, false, TextFormatFlags.Right);
             string credits = ready ? reading.CreditsDisplay : null;
-            bool hasCredits = !string.IsNullOrEmpty(credits) && credits != "Not reported";
-            DashboardText(g, hasCredits ? credits : "Not reported", 218, 240, 146, 33, hasCredits ? (credits.Length >= 9 ? 16 : 21) : 11, true, theme.Text);
+            string banked = ready ? reading.AvailableResets : null;
+            if (string.IsNullOrWhiteSpace(credits)) credits = "Not reported";
+            if (string.IsNullOrWhiteSpace(banked)) banked = "Not reported";
+            Ink(g, credits, Box(23,514,195,26), credits == "Not reported" || credits.Length > 14 ? 13 : 18, theme.Text, true);
+            Ink(g, banked, Box(224,514,152,26), banked == "Not reported" ? 13 : 18, theme.Text, true, TextFormatFlags.Right);
+            using (var pen = new Pen(theme.Border)) g.DrawLine(pen, Scale(23),Scale(545),Scale(376),Scale(545));
+            bool attention = !string.IsNullOrEmpty(status) && (status.StartsWith("sign-in required") ||
+                status.StartsWith("refresh failed") || status == "Finish browser sign-in" || status.StartsWith("refreshing"));
+            string info = attention ? status : !ready ? status ?? "Waiting for your account" :
+                stale ? "Stale  \u00b7  Updated " + reading.UpdatedLabel : "Updated " + reading.UpdatedLabel;
+            Ink(g, "Codex App Server", Box(23,549,119,22), 11, subtle);
+            Ink(g, info, Box(144,549,232,22), 11, stale && !theme.HighContrast ? (theme.Dark ? Color.FromArgb(252,198,117) : Color.FromArgb(136,77,0)) : subtle, false, TextFormatFlags.Right);
 
-            PaintDashboardChart(g, theme, color);
-            string reset = ready && reading.ResetAt.HasValue ? reading.ResetAt.Value.LocalDateTime.ToString("MMM d, h:mm tt") : "Not reported";
-            DashboardText(g, "Next weekly reset", 22, 472, 157, 21, 9, false, theme.SecondaryText);
-            DashboardText(g, reset, 181, 472, 197, 21, 9, true, theme.Text);
-            string sourceStatus = status != null && (status.StartsWith("sign-in required", StringComparison.OrdinalIgnoreCase) || status == "Finish browser sign-in" || status.StartsWith("refresh failed"))
-                ? status
-                : stale ? "Stale reading | refresh to update account details" : "Codex App Server  |  " + (status ?? "Waiting");
-            DashboardText(g, sourceStatus, 22, 499, 356, 20, 8, false, theme.SecondaryText);
-            DrawButton(g, 0, "Refresh", theme);
-            DrawButton(g, 1, AccountButtonLabel, theme);
-            DrawButton(g, 2, "Quit", theme);
-            DrawButton(g, 4, "Preferences", theme);
-            DrawButton(g, 5, "Reset history", theme);
+            DashboardButton(g, theme, 0, "Refresh");
+            DashboardButton(g, theme, 1, AccountButtonLabel);
+            DashboardButton(g, theme, 2, "Quit");
         }
 
-        private void PaintDashboardChart(Graphics g, QuotaTheme theme, Color color)
+        private void PaintDashboardChart(Graphics g, QuotaTheme theme, Color color, Color shortColor)
         {
             DateTimeOffset end = DateTimeOffset.Now;
             DateTimeOffset start = end.AddHours(-preferences.ChartHours);
@@ -186,23 +250,15 @@ namespace QuotaPulse
             bool weekly = preferences.ShowWeekly;
             bool showShort = preferences.ShowFiveHour;
             bool hasShort = showShort && points.Exists(p => p.FiveHourPercent.HasValue);
-            Color shortColor = theme.HighContrast ? theme.Text :
-                theme.Dark ? Color.FromArgb(104, 191, 255) : Color.FromArgb(0, 100, 191);
-            if (!theme.HighContrast)
-                color = theme.Dark ? Color.FromArgb(64, 218, 146) : Color.FromArgb(0, 125, 78);
-            DashboardText(g, "History", 22, 300, 68, 24, 11, true, theme.Text);
-            DrawSeriesToggle(g, theme, 9, "Weekly", weekly, color);
-            DrawSeriesToggle(g, theme, 10, "5h", showShort, shortColor);
-            DrawChartRanges(g, theme);
-            float x = Scale(52), y = Scale(338), w = Scale(312), h = Scale(91);
-            using (var grid = new Pen(theme.Track))
-                for (int i = 0; i <= 2; i++)
-                {
-                    g.DrawLine(grid, x, y + h * i / 2, x + w, y + h * i / 2);
-                    DashboardText(g, (100 - 50 * i).ToString(), 22, 330 + 46 * i, 28, 16, 7, false, theme.SecondaryText);
-                }
-            string detail = points.Count < 2 ? "History grows with each successful refresh" :
-                weekly ? "Remaining %  |  Hover for details  |  Dotted: weekly reset" : "5-hour remaining %  |  Hover for details";
+            float x = Scale(24), y = Scale(127), w = Scale(351), h = Scale(72);
+            using (var grid = new Pen(theme.HighContrast ? theme.Text : theme.Border, Math.Max(1f,scale)))
+            {
+                grid.DashStyle = DashStyle.Dash;
+                for (int i = 0; i <= 4; i++)
+                    g.DrawLine(grid, x, y + h * i / 4, x + w, y + h * i / 4);
+            }
+            string detail = null;
+
             if (points.Count > 0 && (weekly || hasShort))
             {
                 double seconds = (end - start).TotalSeconds;
@@ -210,9 +266,9 @@ namespace QuotaPulse
                 PointF previousShort = PointF.Empty;
                 int nearest = -1; float distance = float.MaxValue;
                 bool hovering = new RectangleF(x, y - Scale(8), w, h + Scale(16)).Contains(historyPointer);
-                using (var line = new Pen(color, Math.Max(1, Scale(2))))
+                using (var line = new Pen(color, Math.Max(1f, 1.8f * scale)))
                 using (var dot = new SolidBrush(color))
-                using (var shortLine = new Pen(shortColor, Math.Max(1, Scale(2))))
+                using (var shortLine = new Pen(shortColor, Math.Max(1f, 1.8f * scale)))
                 using (var shortDot = new SolidBrush(shortColor))
                 using (var resetPen = new Pen(theme.SecondaryText))
                 {
@@ -225,7 +281,7 @@ namespace QuotaPulse
                         if (weekly && i > 0 && CanConnectHistoryPoints(points[i - 1], p))
                             g.DrawLine(line, previous, pos);
                         if (weekly && p.Reset) g.DrawLine(resetPen, pos.X, y, pos.X, y + h);
-                        if (weekly && (i == 0 || i == points.Count - 1 || p.Reset)) g.FillEllipse(dot, pos.X - Scale(3), pos.Y - Scale(3), Scale(6), Scale(6));
+                        if (weekly && (i == 0 || i == points.Count - 1 || p.Reset)) g.FillEllipse(dot, pos.X - Scale(2), pos.Y - Scale(2), Scale(4), Scale(4));
                         if (showShort && p.FiveHourPercent.HasValue)
                         {
                             var currentShort = new PointF(pos.X, y + (100 - p.FiveHourPercent.Value) * h / 100);
@@ -250,18 +306,17 @@ namespace QuotaPulse
                     }
                 }
             }
-            else DashboardText(g, weekly ? "No readings in this range" : "No 5-hour readings in this range", 85, 367, 276, 26, 10, false, theme.SecondaryText);
-            string timeFormat = preferences.ChartHours == 5 ? "h:mm tt" : "MMM d HH:mm";
-            DashboardText(g, start.LocalDateTime.ToString(timeFormat), 52, 434, 134, 17, 7.5f, false, theme.SecondaryText);
-            for (int tick = 1; tick <= 3; tick++)
-            {
-                var at = start.AddHours(preferences.ChartHours * tick / 4.0);
-                DrawText(g, at.LocalDateTime.ToString(preferences.ChartHours == 168 ? "MMM d" : "HH:mm"),
-                    Scale(52 + tick * 78 - 30), Scale(434), Scale(60), Scale(17), 7.5f, FontStyle.Regular, theme.SecondaryText, true);
-            }
-            DashboardText(g, "Now", 339, 434, 40, 17, 7.5f, false, theme.SecondaryText);
+            else detail = weekly ? "No readings in this range" : "No 5-hour readings in this range";
             if (chartSaveFailed) detail = "Could not save chart settings. Try again.";
-            DashboardText(g, detail, 22, 452, 356, 16, 7.5f, false, theme.SecondaryText);
+            Color subtle = theme.HighContrast ? theme.Text : theme.SecondaryText;
+            if (detail != null)
+                Ink(g, detail, Box(20,206,360,22), 11, theme.Text, false, TextFormatFlags.HorizontalCenter);
+            else
+            {
+                Ink(g, preferences.ChartHours == 168 ? "7 days ago" : preferences.ChartHours + " hours ago",
+                    Box(23,206,110,22), 11, subtle);
+                Ink(g, "Now", Box(299,206,77,22), 11, subtle, false, TextFormatFlags.Right);
+            }
         }
 
         internal static bool CanConnectHistoryPoints(QuotaUsagePoint previous, QuotaUsagePoint current)
