@@ -105,9 +105,12 @@ namespace QuotaPulse
                         "Production fit keeps every " + (appearanceMode ? "appearance" : "usage") + " action visible at " + dpi + " on " + work);
                     if (work == actualWork && dpi == 2f)
                     {
-                        using (var bitmap = new Bitmap(panel.Width, panel.Height))
+                        // DrawToBitmap creates a native window. Its host screen can then
+                        // cap subsequent simulated monitors, even on a child form.
+                        // Paint this fitted client directly; the real-window case below
+                        // still exercises native sizing on the runner's actual screen.
+                        using (var bitmap = PaintRawFlyoutPreview(panel, panel.ClientSize))
                         {
-                            panel.DrawToBitmap(bitmap, panel.ClientRectangle);
                             bitmap.Save(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,
                                 "audit-" + (appearanceMode ? "appearance" : "dashboard") + "-fitted-200.png"));
                         }
@@ -178,9 +181,15 @@ namespace QuotaPulse
             using (var panel = new QuotaFlyout(delegate { }, delegate { }, delegate { }, delegate(QuotaWidgetStyle value) { }, delegate(QuotaColorMode value) { }))
             {
                 Rectangle work = Screen.PrimaryScreen.WorkingArea;
-                panel.ApplyFlyoutLayout(new Rectangle(work.Right - 80, work.Bottom, 56, 32), work, 2f);
-                Check(panel.Width <= work.Width && panel.Height <= work.Height && FlyoutActionsFit(panel),
-                    "Real top-level 200 percent request fits current monitor with all actions");
+                var anchor = new Rectangle(work.Right - 80, work.Bottom, 56, 32);
+                foreach (float dpi in new[] { 1f, 1.25f, 1.5f, 2f })
+                {
+                    panel.ApplyFlyoutLayout(anchor, work, dpi);
+                    using (var bitmap = new Bitmap(panel.Width, panel.Height))
+                        panel.DrawToBitmap(bitmap, panel.ClientRectangle);
+                    Check(work.Contains(panel.Bounds) && FlyoutActionsFit(panel),
+                        "Native top-level panel fits current monitor with all actions at " + dpi);
+                }
             }
         }
     }

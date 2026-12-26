@@ -12,6 +12,14 @@ A Windows taskbar widget for monitoring the **remaining** 5-hour and weekly Code
 - Offers weekly reset notifications, optional sound and a history of the last 100 detected resets.
 - Supports Minimal, Circular and Bar styles, threshold or accent colors, panel transparency, and keyboard navigation.
 
+## Download for Windows 11 x64
+
+1. Install the [official Codex CLI](https://developers.openai.com/codex/cli/) if you don't already have it.
+2. Download [QuotaPulse.exe](https://github.com/cmontianofiberhome-tech/QuotaPulse/releases/latest/download/QuotaPulse.exe) and keep it in a folder of your choice. No setup wizard or administrator access is required.
+3. Open the EXE and right-click its notification-area icon to **Sign in with ChatGPT**. Complete sign-in in your browser.
+
+The portable EXE is unsigned. Windows may display a warning. To verify the download, run `Get-FileHash .\QuotaPulse.exe -Algorithm SHA256` in the download folder and compare it with the checksum on the [release page](https://github.com/cmontianofiberhome-tech/QuotaPulse/releases/latest). If in doubt, build from source instead.
+
 ## Build and run
 
 Target: Windows 11 x64, Windows PowerShell 5.1 and .NET Framework 4.8. The build uses the in-box 64-bit C# compiler. Install the [official Codex CLI](https://developers.openai.com/codex/cli/) separately and use a ChatGPT account that supports Codex.
@@ -47,7 +55,7 @@ Do not share the contents of `%LOCALAPPDATA%\QuotaPulse`. This directory include
 - The primary Windows taskbar is the target. Explorer changes can affect the embedded indicator; use the tray icon as a fallback.
 - The dashboard requires a weekly bucket. Short-window data, credits and reset counts depend on what the account reports. A missing short window is not inferred from the plan name.
 - History starts with successful observations, not the start of your subscription. Gaps and polling intervals limit which resets can be detected. Nothing is backfilled from an account's past activity.
-- This is a source distribution. Building it produces an unsigned local executable.
+- The portable binary requires .NET Framework 4.8 and a separate Codex installation. The CLI is not included.
 
 ## Development
 
