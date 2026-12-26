@@ -5,6 +5,11 @@
 !/LICENSE
 !/README.md
 !/docs/
+!/docs/.nojekyll
+!/docs/index.html
+!/docs/pulse.svg
+!/docs/site.css
+!/docs/sitemap.xml
 !/docs/images/
 !/docs/images/dashboard.png
 !/docs/images/taskbar.png

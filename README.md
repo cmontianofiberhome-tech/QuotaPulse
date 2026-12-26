@@ -1,6 +1,8 @@
-# QuotaPulse
+# QuotaPulse: Codex usage monitor for Windows 11
 
-A Windows taskbar widget for monitoring the **remaining** 5-hour and weekly Codex limits. Open the dashboard to see recent trends, upcoming resets, credits and banked resets when your account reports them.
+QuotaPulse is a free, open-source Windows 11 taskbar widget that shows how much of your **5-hour and weekly Codex limits** you have left. Click the widget to compare usage graphs, check reset times and see credits and banked resets when your account reports them.
+
+[Website and interactive preview](https://cmontianofiberhome-tech.github.io/QuotaPulse/) | [Download for Windows x64](https://github.com/cmontianofiberhome-tech/QuotaPulse/releases/latest/download/QuotaPulse.exe) | [Setup and checksum](#download-for-windows-11-x64)
 
 **Independent community project.** Not affiliated with, sponsored by, or endorsed by OpenAI. QuotaPulse uses the [documented Codex App Server](https://learn.chatgpt.com/docs/app-server#6-rate-limits-chatgpt). It does not scrape a webpage or bundle the CLI.
 
