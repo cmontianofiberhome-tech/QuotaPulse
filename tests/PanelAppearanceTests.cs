@@ -102,7 +102,8 @@ namespace QuotaPulse
                     panel.ApplyFlyoutLayout(anchor, work, dpi);
                     var location = QuotaFlyoutLayout.Position(panel.Size, anchor, work, 0);
                     Check(work.Contains(new Rectangle(location, panel.Size)) && FlyoutActionsFit(panel),
-                        "Production fit keeps every " + (appearanceMode ? "appearance" : "usage") + " action visible at " + dpi + " on " + work);
+                        "Production fit keeps every " + (appearanceMode ? "appearance" : "usage") + " action visible at " + dpi + " on " + work +
+                        "; actual " + panel.Bounds + ", client " + panel.ClientSize + ", scale " + typeof(QuotaFlyout).GetField("scale", flags).GetValue(panel));
                     if (work == actualWork && dpi == 2f)
                     {
                         // DrawToBitmap creates a native window. Its host screen can then
@@ -123,7 +124,19 @@ namespace QuotaPulse
 
                 appearance.SetValue(panel, true);
                 panel.ApplyFlyoutLayout(new Rectangle(800, 1200, 56, 32), new Rectangle(0, 0, 1800, 1400), 2f);
-                Check(panel.ClientSize == new Size(672, 820) && FlyoutActionsFit(panel), "Full 200 percent appearance includes transparency slider");
+                Check(FlyoutActionsFit(panel), "Fitted 200 percent appearance includes transparency slider");
+                // Independently exercise the full, unscaled 200% canvas, even when the
+                // physical monitor cannot accommodate an 820-pixel-tall native form.
+                using (var raw = new QuotaFlyout(delegate {}, delegate {}, delegate {}, delegate {}, delegate {}))
+                {
+                    raw.TopLevel = false;
+                    appearance.SetValue(raw, true);
+                    typeof(QuotaFlyout).GetField("scale", flags).SetValue(raw, 2f);
+                    raw.ClientSize = new Size(672, 820);
+                    Check(raw.ClientSize == new Size(672, 820) && FlyoutActionsFit(raw), "Full 200 percent appearance includes transparency slider");
+                    using (var preview = PaintRawFlyoutPreview(raw, raw.ClientSize))
+                        preview.Save(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "audit-appearance-full-200.png"));
+                }
                 for (int index = 1; index <= 3; index++)
                 {
                     invoke.Invoke(panel, new object[] { index });
@@ -174,7 +187,7 @@ namespace QuotaPulse
                 using (var bitmap = new Bitmap(panel.Width, panel.Height))
                 {
                     panel.DrawToBitmap(bitmap, panel.ClientRectangle);
-                    bitmap.Save(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "audit-appearance-full-200.png"));
+                    bitmap.Save(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "audit-appearance-host-200.png"));
                 }
             }
 

@@ -494,17 +494,21 @@ namespace QuotaPulse
                 logicalClientSize = new Size(extraView != null || appearanceView ? 336 : 400,
                     extraView != null ? 390 : appearanceView ? 410 : 630);
                 scale = QuotaFlyoutLayout.FitScale(requestedScale, logicalClientSize, work);
-                Size requested = new Size(Scale(logicalClientSize.Width), Scale(logicalClientSize.Height));
-                ClientSize = requested;
-                if (ClientSize.Width < requested.Width || ClientSize.Height < requested.Height)
+                // This is a borderless form. WinForms may report the requested ClientSize
+                // while the native outer bounds are smaller, especially after a move.
+                // Size and position together, then fit to the smaller actual extent.
+                for (int pass = 0; pass < 3; pass++)
                 {
-                    scale = QuotaFlyoutLayout.FitClientScale(scale, logicalClientSize, ClientSize);
-                    ClientSize = new Size(Scale(logicalClientSize.Width), Scale(logicalClientSize.Height));
+                    var requested = new Size(Scale(logicalClientSize.Width), Scale(logicalClientSize.Height));
+                    targetLocation = QuotaFlyoutLayout.Position(requested, widgetBounds, work, Math.Max(1, Scale(8)));
+                    Bounds = new Rectangle(targetLocation, requested);
+                    var available = new Size(Math.Min(Width, ClientSize.Width), Math.Min(Height, ClientSize.Height));
+                    if (available.Width >= requested.Width && available.Height >= requested.Height) break;
+                    scale = QuotaFlyoutLayout.FitClientScale(scale, logicalClientSize, available);
                 }
                 RescaleExtraView(previousScale);
                 layoutConfigured = true;
-                targetLocation = QuotaFlyoutLayout.Position(Size, widgetBounds, work, Math.Max(1, Scale(8)));
-                Location = targetLocation;
+                targetLocation = Location;
                 Invalidate();
             }
             finally { layoutInProgress = false; }
