@@ -4,6 +4,18 @@ A Windows taskbar widget for monitoring the **remaining** 5-hour and weekly Code
 
 **Independent community project.** Not affiliated with, sponsored by, or endorsed by OpenAI. QuotaPulse uses the [documented Codex App Server](https://learn.chatgpt.com/docs/app-server#6-rate-limits-chatgpt). It does not scrape a webpage or bundle the CLI.
 
+## Screenshots
+
+Both screenshots use fictional data. The taskbar shows what's **remaining**. Click the widget to see the dashboard, including the history graph and how much you've **used**.
+
+<p align="center">
+  <a href="docs/images/taskbar.png"><img src="docs/images/taskbar.png" width="224" alt="QuotaPulse taskbar widget showing 68% remaining for five hours and 84% for the week"></a>
+</p>
+
+<p align="center">
+  <a href="docs/images/dashboard.png"><img src="docs/images/dashboard.png" width="400" alt="QuotaPulse dashboard with a five-hour graph, weekly and five-hour usage bars, reset times, credits and banked resets"></a>
+</p>
+
 ## New in v1.1.0
 
 The dashboard puts the remaining percentages and history chart together. Mint tracks the **5-hour** window and blue tracks **weekly**. The bars under **Usage limits** show the percentage **used**, with each reset time alongside. The taskbar still shows **remaining** quota, with amber and red warnings in automatic color mode.
